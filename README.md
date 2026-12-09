@@ -3,4 +3,5 @@
 ## miembros:
 ## Ian Alejandro Sosa Moreno
 ## Marc Zacarias Garcia
+>>>>>>> 06efd7a937a69235151c8265f13d8cd31139570e
 
