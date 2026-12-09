@@ -118,3 +118,26 @@ def my_biseccion(g:callable,a:float,b:float)->float:
 
 #resultados:
 print("el instante en que la aeronave rompe la barrera del sonido, alcanzando la velocidad de 340 m/s es el t=", my_biseccion(f,0,60),"segundos")
+
+
+#Código de interfaz:
+import matplotlib.pyplot as plt
+from matplotlib.widgets import Slider, Button
+
+amp= 1.0
+freq= 1.0
+fig,ax=plt.subplots()
+plt.subplots_adjust(bottom=0.25)
+t=np.linspace(0.0,2 * np.pi,1000)
+s=amp*np.sin(freq*t)
+l,=ax.plot(t,s,lw=2)
+ax_slider=plt.axes([0.25,0.1,0.65,0.03],facecolor='lightgoldenrodyellow')
+slider= Slider(ax_slider, 'frequency', 0.1, 5.0, valinit=freq)
+
+def update(val):
+    freq=slider.val
+    l.set_ydata()
+    fig.canvas.draw.idle()
+
+slider.on_changed(update)
+plt.show
