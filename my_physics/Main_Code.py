@@ -5,6 +5,8 @@ print("resultados del análisis telemétrico de la aeronave de lanzamiento Ares-
 
 
 
+
+
 #---------------------------------------------------------------------------------------------------------------------------
 print("->Apartado 1: Distribución de masas")#1_Sistemas de ecuaciones: distribución de masas:
 #---------------------------------------------------------------------------------------------------------------------------
@@ -48,6 +50,99 @@ def MyLU_factor(A,b):
     return x
 #resultados:
 print("Las masas correspondientes a los 3 tanques de combustible m1, m2 y m3 son de", MyLU_factor(B,v),"Kg")
+
+
+
+
+
+
+#--------------------------------------------------------------------------------------------------------------------------
+print("->Apartado 2: Presión dinámica de la aeronave")#2_Regresión lineal: presión dinámica:
+#--------------------------------------------------------------------------------------------------------------------------
+#datos: Dado un conjunto de datos de voltaje y presión, se desea obtener la relación lineal entre ambos, es decir, la ecuación de la recta que mejor se ajusta a los datos.
+def regresion_lineal(V, P):
+    # Matriz con voltaje y una columna de unos
+    X = np.column_stack((V, np.ones_like(V)))
+    theta1, theta0 = np.linalg.lstsq(X, P, rcond=None)[0]
+    return theta1, theta0 
+    # Devuelve ambos coeficientes
+
+V_sensor = np.array([0.5, 1.2, 2.3, 3.1, 4.0, 4.8])
+P_sensor = np.array([10.1, 25.5, 48.0, 65.2, 83.9, 101.3])
+
+X = np.column_stack((V_sensor, np.ones_like(V_sensor)))
+theta1, theta0 = regresion_lineal(V_sensor, P_sensor)
+
+print("P(V) =", theta1, "* V +", theta0)
+
+
+
+
+
+
+
+#-------------------------------------------------------------------------------------------------------------------------
+print("->Apartado 3: Altitud de la aeronave")#3_Integración 1D: Altitud:
+#--------------------------------------------------------------------------------------------------------------------------
+#datos: Dada la velocidad de la aeronave en función del tiempo, calcularemos la altitud en función del tiempo, es decir, integraremos la función v(t) para obtener h(t).
+#metodo elegido es la regla de Simpson, pues es un método de integración numérica que nos permite obtener una aproximación de la integral de una función a partir de un conjunto de puntos, 
+#Más preciso que otros métodos como el trapecio o el punto medio.
+def my_altitud_simpson(t, v, h0=0):
+    t = np.asarray(t, dtype=float)
+    v = np.asarray(v, dtype=float)
+
+    dt = np.diff(t)
+    if len(t) < 3 or (len(t) - 1) % 2 != 0 or len(t) != len(v):
+        raise ValueError("t y v deben ser arrays unidimensionales de la misma longitud.")
+    if not np.allclose(dt, dt[0]):
+        raise ValueError("La regla de Simpson de este código requiere tiempos uniformes.")
+
+    h_vuelo = np.empty_like(v)
+
+    # Altitudes en índices pares
+    h_vuelo[::2] = h0 + np.r_[0, np.cumsum((dt[0] / 3) * (v[:-2:2] + 4 * v[1:-1:2] + v[2::2]))]
+
+    # Altitudes en índices impares
+    h_vuelo[1::2] = h_vuelo[:-1:2] + (dt[0] / 12) * (5 * v[:-2:2] + 8 * v[1:-1:2] - v[2::2])
+
+    return h_vuelo
+
+
+t_vuelo = np.linspace(0, 120, 121)
+v_vuelo = 2500 / (1 + np.exp(-0.05 * (t_vuelo - 60))) - 118
+
+h_vuelo = my_altitud_simpson(t_vuelo, v_vuelo)
+print(h_vuelo[-1])
+
+
+
+
+
+#---------------------------------------------------------------------------------------------------------------------------
+print("->Apartado 4: Densidad atmosférica de la aeronave")#4_Interpolación 1D: Densidad Atomosférica:
+#---------------------------------------------------------------------------------------------------------------------------
+#datos: Dada la densidad atmosférica en función de la altitud, calcularemos la densidad en función de la altitud, es decir, interpolaremos la función  para obtenerla en distintos puntos.
+def interpolacion_1D(x, x_tab, y_tab):
+    indices = np.searchsorted(x_tab, x, side="right") - 1
+    indices = np.clip(indices, 0, len(x_tab) - 2)
+    x = np.clip(x, x_tab[0], x_tab[-1])
+
+    return y_tab[indices] + (x - x_tab[indices]) * ((y_tab[indices + 1] - y_tab[indices])/ (x_tab[indices + 1] - x_tab[indices]))
+
+
+altitudes_tab = np.array([0, 5000, 10000, 15000, 20000, 25000, 30000])
+densidades_tab = np.array([1.225, 0.736, 0.413, 0.194, 0.088, 0.040, 0.018])
+
+t_vuelo = np.linspace(0, 120, 121)
+v_vuelo = 2500 / (1 + np.exp(-0.05 * (t_vuelo - 60))) - 118
+
+altitud_vuelo = np.r_[0, np.cumsum((v_vuelo[:-1] + v_vuelo[1:]) * np.diff(t_vuelo) / 2)]
+densidad_vuelo = interpolacion_1D(altitud_vuelo, altitudes_tab, densidades_tab)
+
+print("Tiempo [s] | Densidad [kg/m³]")
+print(np.column_stack((t_vuelo, densidad_vuelo)))
+
+
 
 
 
