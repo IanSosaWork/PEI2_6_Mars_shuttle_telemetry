@@ -3,7 +3,12 @@
 import numpy as np
 print("resultados del análisis telemétrico de la aeronave de lanzamiento Ares-I")
 
+
+
+#---------------------------------------------------------------------------------------------------------------------------
 print("->Apartado 1: Distribución de masas")#1_Sistemas de ecuaciones: distribución de masas:
+#---------------------------------------------------------------------------------------------------------------------------
+
 #Datos: Dado una relación que deben cumplir los tanques de combustible.
 #sistema y relaciones a cumplir:
 B=np.array([[1, 1, 1],
@@ -45,7 +50,11 @@ def MyLU_factor(A,b):
 print("Las masas correspondientes a los 3 tanques de combustible m1, m2 y m3 son de", MyLU_factor(B,v),"Kg")
 
 
+
+#---------------------------------------------------------------------------------------------------------------------------
 print("->Apartado 5: Aceleración estructural de la aeronave")#5_Derivación 1D: Aceleración:
+#---------------------------------------------------------------------------------------------------------------------------
+
 #datos: Dada la velocidad de la aeronave en función del tiempo, calcularemos la derivada, es decir la aceleración en función del
 #tiempo, y calcularemos la aceleración en distintos puntos
 def v_vuelo(t_vuelo): 
@@ -53,6 +62,7 @@ def v_vuelo(t_vuelo):
 #debemos calcular el perfil aceleración de la aeronave a través de derivación de la función v_vuelo:
 #valores de t:
 t0=np.array([20,25,30,35,40])
+#función derivada según su definición.
 def derivate(q,x):
     h=1e-5
     return(q(x+h)-q(x-h))/(2*h)
@@ -89,16 +99,16 @@ print("La aceleración que toma la aeronave en los t elegidos es de:", np.matmul
 
 
 
+#---------------------------------------------------------------------------------------------------------------------------
 print("->Apartado 6: Instantes críticos de vuelo")#6_Ecuación no lineal: puntos críticos: 
+#---------------------------------------------------------------------------------------------------------------------------
+
 #añadimos también la función f(t), de la cual deberemos obtener los puntos de t en que la aeronave alcanza velocidad de 340 m/s,
 #adaptándolo a la función, aquellos puntos donde f(t) es 0.
 #datos:
 def f(t:float)->float:
     return (2500*(1/(1+np.exp(-0.05*(t-60))))-118)-340
-#también la función derivada en base a su definición, obteniendo una aproximación con error de 10e-5:
-def derivate(q,x):
-    h=1e-5
-    return(q(x+h)-q(x-h))/(2*h)
+#necesitamos también la ya puesta derivada.
 
 #función: aplicaremos la bisección, pues será más fácil obtener la aproximación en un rango de valores similar a [0,60] frente a 
 #la necesidad de una semilla aproximada en newton raphson, además, siendo más rápida en la iteración que la secante.
@@ -120,7 +130,11 @@ def my_biseccion(g:callable,a:float,b:float)->float:
 print("el instante en que la aeronave rompe la barrera del sonido, alcanzando la velocidad de 340 m/s es el t=", my_biseccion(f,0,60),"segundos")
 
 
+
+#---------------------------------------------------------------------------------------------------------------------------
 #Código de interfaz:
+#---------------------------------------------------------------------------------------------------------------------------
+
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider, Button
 
@@ -141,3 +155,22 @@ def update(val):
 
 slider.on_changed(update)
 plt.show
+
+#1_masas: gráfica de barras (sin slider)
+# Datos
+Tanques = ['m1', 'm2', 'm3']
+Masas = MyLU_factor(B,v)
+
+# Crear gráfico
+fig, ax = plt.subplots()
+ax.bar(Tanques, Masas)
+
+# Etiquetas y título
+plt.xlabel('Tanques')
+plt.ylabel('Masa(kg)')
+plt.title('Balance de masas de propelente')
+
+# Mostrar
+plt.show()
+#5_aceleración: gráfica de pendiente
+#6_punto crítico: gráfica de barra que resalta cuando se hace 0
