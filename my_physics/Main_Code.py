@@ -201,8 +201,9 @@ print("->Apartado 6: Instantes críticos de vuelo")#6_Ecuación no lineal: punto
 #añadimos también la función f(t), de la cual deberemos obtener los puntos de t en que la aeronave alcanza velocidad de 340 m/s,
 #adaptándolo a la función, aquellos puntos donde f(t) es 0.
 #datos:
+v_target=340
 def f(t:float)->float:
-    return (2500*(1/(1+np.exp(-0.05*(t-60))))-118)-340
+    return (2500*(1/(1+np.exp(-0.05*(t-60))))-118)-v_target
 #necesitamos también la ya puesta derivada.
 
 #función: aplicaremos la bisección, pues será más fácil obtener la aproximación en un rango de valores similar a [0,60] frente a 
@@ -233,40 +234,165 @@ print("el instante en que la aeronave rompe la barrera del sonido, alcanzando la
 import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider, Button
 
-amp= 1.0
-freq= 1.0
-fig,ax=plt.subplots()
-plt.subplots_adjust(bottom=0.25)
-t=np.linspace(0.0,2 * np.pi,1000)
-s=amp*np.sin(freq*t)
-l,=ax.plot(t,s,lw=2)
-ax_slider=plt.axes([0.25,0.1,0.65,0.03],facecolor='lightgoldenrodyellow')
-slider= Slider(ax_slider, 'frequency', 0.1, 5.0, valinit=freq)
 
-def update(val):
-    freq=slider.val
-    l.set_ydata()
-    fig.canvas.draw.idle()
-
-slider.on_changed(update)
-plt.show
-
-#1_masas: gráfica de barras (sin slider)
-# Datos
+#1_masas: gráfica de barras 
 Tanques = ['m1', 'm2', 'm3']
 Masas = MyLU_factor(B,v)
+colores=['steelblue','darkorange','seagreen']
+elementos_ap1={'texto':None}
+def masas():
+    ax_slider.set_visible(False)
+    ax.bar(Tanques, Masas, color=colores, edgecolor='black')
+    ax.set_xlabel('Tanque',fontweight='bold')
+    ax.set_ylabel('Masa (kg)',fontweight='bold')
+    ax.set_title('Balance de masas de propelente',fontweight='bold')
+    elementos_ap1['texto'] = ax.text(0.33, 0.94, f'$masa_{{1}}$ = {MyLU_factor(B,v)[0]:.0f} kg\n$masa_{{2}}$ = {MyLU_factor(B,v)[1]:.0f} kg\n$masa_{{3}}$ = {MyLU_factor(B,v)[2]:.0f} kg',transform=ax.transAxes,fontsize=13,verticalalignment='top',bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8))
+    ax.grid(True, alpha=0.3)
+    fig.canvas.draw_idle()
 
-# Crear gráfico
-fig, ax = plt.subplots()
-ax.bar(Tanques, Masas)
+#2_Sensor de presión: dispersión de los puntos e interpolación
+V_linea = np.linspace(0, 5.2, 100)
+P_linea = theta1 * V_linea + theta0
+def Presion_dinamica():
+    ax_slider.set_visible(False)
+    ax.scatter(V_sensor, P_sensor, color='navy', label='Datos del sensor', zorder=3)
+    ax.plot(V_linea, P_linea, color='crimson', linewidth=2, 
+         label=f'Ajuste lineal: P(V) = {theta1:.2f}V + {theta0:.2f}')
+    ax.set_ylabel('Presión dinámica [kPa]',fontweight='bold')
+    ax.set_xlabel('Voltaje [V]', fontweight= 'bold')
+    ax.set_title('Calibración del sensor de presión dinámica',fontweight='bold')
+    ax.grid(True, linestyle='--', alpha=0.6)
+    ax.legend()
+    fig.canvas.draw_idle()
 
-# Etiquetas y título
-plt.xlabel('Tanques')
-plt.ylabel('Masa(kg)')
-plt.title('Balance de masas de propelente')
+#3_Altitud: gráfica de recta.
+#usaremos de datos los obtenidos en el apartado correspondiente, en concreto, las velocidades, tiempos y alturas de vuelo.
+def altitud():
+    ax.plot(t_vuelo, h_vuelo, color='seagreen', linewidth=2.2, label='Altitud $h(t)$ (Simpson)') 
+    ax_slider.set_visible(False)
+    ax.scatter(t_vuelo[-1], h_vuelo[-1], color='navy', zorder=4) #resaltamos el punto de máxima altitud a 120s.
+    ax.annotate(f'Altitud final: {h_vuelo[-1]:.1f} m',
+             xy=(t_vuelo[-1], h_vuelo[-1]),
+             xytext=(t_vuelo[-1] - 65, h_vuelo[-1] - 12000),
+             arrowprops=dict(arrowstyle='->', color='navy'),
+             fontweight='bold', color='navy')
 
-# Mostrar
-plt.show()
+    ax.set_xlabel('Tiempo de vuelo [s]',fontweight='bold')
+    ax.set_ylabel('Altitud [m]',fontweight='bold')
+    ax.set_title('Reconstrucción de la trayectoria',fontweight='bold')
+    ax.grid(True, linestyle='--', alpha=0.6)
+    ax.legend(loc='upper left')
+
+#4_Densidad del aire: #gráfica de los datos obtenidos + puntos de los dados por el modelo atmosférico
+#datos dela función
+def Densidad():
+    ax_slider.set_visible(False)
+    ax.scatter(altitudes_tab / 1000, densidades_tab, color='crimson', s=55, zorder=4,
+               label='Datos tabulados (Atmósfera estándar)')
+    ax.plot(h_vuelo/ 1000, densidad_vuelo, color='navy', lw=2,
+            label='Trayectoria interpolada')
+
+    ax.set_xlabel('Altitud (km)', fontweight='bold')
+    ax.set_ylabel('Densidad atmosférica (kg/m³)', fontweight='bold')
+    ax.set_title('Interpolación 1D: Densidad atmosférica', fontweight='bold')
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc='upper right')
+    fig.canvas.draw_idle()
+    
 #5_aceleración: gráfica de pendiente
-#6_punto crítico: gráfica de barra que resalta cuando se hace 0
+#usaremos de datos:
+#t=t0
+#v=v0
+a=np.matmul(v0,D1[1,:,:]).flatten() #tenemos que cortar la matriz de salida a de tal manera que sea un vector y no una matriz
+#de lo contrario, da error.
+def aceleración():
+    ax_slider.set_visible(False) 
+    idx_max = np.argmax(a)
+    t_max = t0[idx_max]
+    a_max = a[idx_max]  
+    ax.plot(t0, a, lw=2, color='teal',label='Perfil de aceleración $a(t)$')
+    ax.scatter(t_max, a_max, color='crimson', s=60, zorder=5,
+               label=f'Máxima aceleración ({a_max:.2f} m/s²)')
+    ax.annotate(f'Máx: {a_max:.2f} m/s² (t = {t_max} s)',
+                xy=(t_max, a_max),
+                xytext=(-190, -15),
+                textcoords='offset points',
+                arrowprops=dict(arrowstyle='->', color='crimson'),
+                fontweight='bold', color='crimson')
+    ax.set_xlabel('Instante t (s)',fontweight='bold')
+    ax.set_ylabel('Aceleración (m/s²)',fontweight='bold')
+    ax.set_title('Aceleración estructural de la aeronave',fontweight='bold')
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc='lower right')
+    fig.canvas.draw_idle()
 
+#6_punto crítico: gráfica de barra que resalta cuando se hace 0 (slider)
+#usaremos de datos los datos de t que salgan de la función v_vuelo 
+elementos_ap6 = {'punto': None, 'linea_v': None, 'texto': None}
+
+def puntos_criticos():
+    ax_slider.set_visible(True)   # Mostrar slider para esta gráfica
+    t_vals = np.linspace(0, 100, 500)
+    v_vals = v_vuelo(t_vals)
+    estado['linea'],=ax.plot(t_vals, v_vals, lw=2, color='crimson', label='Velocidad v(t)')
+    v_obj = slider.val
+    t_crit = my_biseccion(lambda t: v_vuelo(t) - v_obj, 0.0, 100.0)
+    
+    # Línea horizontal de referencia y punto indicador rojo
+    elementos_ap6['linea_v'] = ax.axhline(v_obj, color='gray', linestyle='--', lw=1)
+    elementos_ap6['punto'], = ax.plot([t_crit], [v_obj], 'ro', markersize=8, zorder=5, label='Punto crítico')
+    
+    elementos_ap6['texto'] = ax.text(0.04, 0.88, f'$v_{{target}}$ = {v_obj:.1f} m/s\n$t_{{crit}}$ = {t_crit:.4f} s',transform=ax.transAxes,fontsize=10,verticalalignment='top',bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.8))
+    ax.set_xlabel('Instante t(s)',fontweight='bold')
+    ax.set_ylabel('Velocidad (m/s)',fontweight='bold')
+    ax.set_title('Instantes críticos',fontweight='bold')
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc='lower right')
+    
+
+
+#interfaz:
+fig, ax = plt.subplots(figsize=(9,5))
+plt.subplots_adjust(left=0.33, bottom=0.25)
+estado ={'actual':0,'linea':None}
+ax_slider = plt.axes([0.33, 0.12, 0.50, 0.03], facecolor='lightgoldenrodyellow')
+slider = Slider(ax_slider, 'V_Target', 300, 1000, valinit=v_target)
+graficas=[('1.Distribución Masas', masas),('2.Presión Dinámica', Presion_dinamica),('3.Altitud de vuelo',altitud),('4.Densidad atmosférica',Densidad),('5.aceleración',aceleración),('6.Instantes críticos',puntos_criticos)]
+botones=[]
+def cambiar_a(indice):
+    def callback(event=None):
+        estado['actual'] = indice
+        ax.clear()
+        _, funcion = graficas[indice]
+        funcion()
+        
+        for j, b in enumerate(botones):
+            b.color = '#a8d5e5' if j == indice else '#e0e0e0'
+            b.ax.set_facecolor(b.color)
+            
+        fig.canvas.draw_idle()
+    return callback
+
+def actualizar_slider(val):
+    # Actualiza la curva cuando mueves el slider (en la gráfica 2, índice 1)
+    if estado['actual'] == 2 and estado['linea'] is not None:
+        v_obj = slider.val
+        t_crit = my_biseccion(lambda t: v_vuelo(t) - v_obj, 0.0, 100.0)
+        elementos_ap6['punto'].set_data([t_crit], [v_obj])
+        elementos_ap6['linea_v'].set_ydata([v_obj, v_obj])
+        elementos_ap6['texto'].set_text(f'$v_{{target}}$ = {v_obj:.1f} m/s\n$t_{{crit}}$ = {t_crit:.4f} s')
+        fig.canvas.draw_idle()
+
+slider.on_changed(actualizar_slider)
+
+for i, (texto, _) in enumerate(graficas):
+    ax_btn = plt.axes([0.02, 0.79 - i * 0.12, 0.21, 0.1])
+    btn = Button(ax_btn, texto, color='#e0e0e0', hovercolor='#c0d6e4')
+    btn.label.set_fontsize(10)
+    btn.label.set_fontweight('bold')
+    btn.on_clicked(cambiar_a(i))
+    botones.append(btn)
+
+
+cambiar_a(0)()
+plt.show()
