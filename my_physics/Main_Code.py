@@ -375,7 +375,7 @@ def cambiar_a(indice):
 
 def actualizar_slider(val):
     # Actualiza la curva cuando mueves el slider (en la gráfica 2, índice 1)
-    if estado['actual'] == 2 and estado['linea'] is not None:
+    if estado['actual'] == 5 and estado['linea'] is not None:
         v_obj = slider.val
         t_crit = my_biseccion(lambda t: v_vuelo(t) - v_obj, 0.0, 100.0)
         elementos_ap6['punto'].set_data([t_crit], [v_obj])
