@@ -18,8 +18,8 @@ B=np.array([[1, 1, 1],
          [1, -2, 0]])
 v=np.array([50000, 15000, 0])
 #método: elegimos la factorización LU, pues no podemos aplicar métodos iterativos al sistema, al tener 0 en la diagonal y un 
-#radio espectral >1, además, frente a Gauss, de la factorización LU obtenemos una las triangulares de la matriz B, así como una resolución
-#y código más conciso que con Gauss.
+#radio espectral >1, además, frente a Gauss, de la factorización LU obtenemos una las triangulares de la matriz B,
+#y la capacidad de reutilizar la factorización incluso si se varían los términos independientes.
 def MyLU_factor(A,b):
     N=len(b)
     L,U=np.zeros((N,N)),np.zeros((N,N))
@@ -73,7 +73,7 @@ P_sensor = np.array([10.1, 25.5, 48.0, 65.2, 83.9, 101.3])
 X = np.column_stack((V_sensor, np.ones_like(V_sensor)))
 theta1, theta0 = regresion_lineal(V_sensor, P_sensor)
 
-print("P(V) =", theta1, "* V +", theta0)
+print(f"La relación lineal que ajusta la presión dinámica en función del voltaje es P(V) = {theta1:.3f}V + {theta0:.3f} kPa")
 
 
 
@@ -112,7 +112,7 @@ t_vuelo = np.linspace(0, 120, 121)
 v_vuelo = 2500 / (1 + np.exp(-0.05 * (t_vuelo - 60))) - 118
 
 h_vuelo = my_altitud_simpson(t_vuelo, v_vuelo)
-print(h_vuelo[-1])
+print("La altitud final alcanzada por la aeronave tras los 120 segundos de vuelo es de", h_vuelo[-1], "m")
 
 
 
@@ -122,7 +122,7 @@ print(h_vuelo[-1])
 print("->Apartado 4: Densidad atmosférica de la aeronave")#4_Interpolación 1D: Densidad Atomosférica:
 #---------------------------------------------------------------------------------------------------------------------------
 #datos: Dada la densidad atmosférica en función de la altitud, calcularemos la densidad en función de la altitud, es decir, interpolaremos la función  para obtenerla en distintos puntos.
-def interpolacion_1D(x, x_tab, y_tab):
+def my_interpolacion_1D(x, x_tab, y_tab):
     indices = np.searchsorted(x_tab, x, side="right") - 1
     indices = np.clip(indices, 0, len(x_tab) - 2)
     x = np.clip(x, x_tab[0], x_tab[-1])
@@ -135,12 +135,12 @@ densidades_tab = np.array([1.225, 0.736, 0.413, 0.194, 0.088, 0.040, 0.018])
 
 t_vuelo = np.linspace(0, 120, 121)
 v_vuelo = 2500 / (1 + np.exp(-0.05 * (t_vuelo - 60))) - 118
+#usamos como valores de altitud los calculados en el apartado anteerior.
+densidad_vuelo = my_interpolacion_1D(h_vuelo, altitudes_tab, densidades_tab)
 
-altitud_vuelo = np.r_[0, np.cumsum((v_vuelo[:-1] + v_vuelo[1:]) * np.diff(t_vuelo) / 2)]
-densidad_vuelo = interpolacion_1D(altitud_vuelo, altitudes_tab, densidades_tab)
-
+print("La evolución de la densidad atmosférica en función del tiempo (en una muestra de cada 20s) de vuelo es:")
 print("Tiempo [s] | Densidad [kg/m³]")
-print(np.column_stack((t_vuelo, densidad_vuelo)))
+print(np.column_stack((t_vuelo[::20], densidad_vuelo[::20])))
 
 
 
@@ -161,7 +161,7 @@ t0=np.array([20,25,30,35,40])
 def derivate(q,x):
     h=1e-5
     return(q(x+h)-q(x-h))/(2*h)
-v0=np.array([v_vuelo(t0)])
+v0=v_vuelo(t0)
 
 
 #función de derivación según Lagrange: Obetenemos las matrices que nos permiten el cálculo de la primera y segunda derivada de los
@@ -206,12 +206,12 @@ def f(t:float)->float:
 #necesitamos también la ya puesta derivada.
 
 #función: aplicaremos la bisección, pues será más fácil obtener la aproximación en un rango de valores similar a [0,60] frente a 
-#la necesidad de una semilla aproximada en newton raphson, además, siendo más rápida en la iteración que la secante.
+#la necesidad de una semilla aproximada en newton raphson, además, asegura la convergencia de la función si hay cambios de signo en el intervalo.
 def my_biseccion(g:callable,a:float,b:float)->float:
     x1,x2=a,b
     tolerance= 10e-15
     n_iter=0
-    while abs(x1-x2)>=tolerance or n_iter<100:
+    while abs(x1-x2)>=tolerance and n_iter<100:
         xm=(x1+x2)/2
         if g(xm)*g(x2)>=0:
             x2=xm
@@ -269,3 +269,4 @@ plt.title('Balance de masas de propelente')
 plt.show()
 #5_aceleración: gráfica de pendiente
 #6_punto crítico: gráfica de barra que resalta cuando se hace 0
+
