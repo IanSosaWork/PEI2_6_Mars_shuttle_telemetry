@@ -109,7 +109,7 @@ def my_altitud_simpson(t, v, h0=0):
 
 
 t_vuelo = np.linspace(0, 120, 121)
-v_vuelo = 2500 / (1 + np.exp(-0.05 * (t_vuelo - 60))) - 118
+v_vuelo = 2500*(1 / (1 + np.exp(-0.05 * (t_vuelo- 60))))-118
 
 h_vuelo = my_altitud_simpson(t_vuelo, v_vuelo)
 print("La altitud final alcanzada por la aeronave tras los 120 segundos de vuelo es de", h_vuelo[-1], "m")
@@ -133,8 +133,6 @@ def my_interpolacion_1D(x, x_tab, y_tab):
 altitudes_tab = np.array([0, 5000, 10000, 15000, 20000, 25000, 30000])
 densidades_tab = np.array([1.225, 0.736, 0.413, 0.194, 0.088, 0.040, 0.018])
 
-t_vuelo = np.linspace(0, 120, 121)
-v_vuelo = 2500 / (1 + np.exp(-0.05 * (t_vuelo - 60))) - 118
 #usamos como valores de altitud los calculados en el apartado anteerior.
 densidad_vuelo = my_interpolacion_1D(h_vuelo, altitudes_tab, densidades_tab)
 
