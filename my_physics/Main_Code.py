@@ -154,7 +154,7 @@ def v_vuelo(t_vuelo):
     return 2500*(1 / (1 + np.exp(-0.05 * (t_vuelo- 60))))-118
 #debemos calcular el perfil aceleración de la aeronave a través de derivación de la función v_vuelo:
 #valores de t:
-t0=np.array([20,25,30,35,40])
+t0=np.linspace(0, 120, 25)
 #función derivada según su definición.
 def derivate(q,x):
     h=1e-5
@@ -313,7 +313,7 @@ def aceleración():
                label=f'Máxima aceleración ({a_max:.2f} m/s²)')
     ax.annotate(f'Máx: {a_max:.2f} m/s² (t = {t_max} s)',
                 xy=(t_max, a_max),
-                xytext=(-190, -15),
+                xytext=(-181, -15),
                 textcoords='offset points',
                 arrowprops=dict(arrowstyle='->', color='crimson'),
                 fontweight='bold', color='crimson')
